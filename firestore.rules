@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function editor() {
+   return request.auth != null && request.auth.token.email_verified == true
+     && request.auth.token.firebase.sign_in_provider == 'google.com'
+     && exists(/databases/$(database)/documents/editors/$(request.auth.token.email))
+     && get(/databases/$(database)/documents/editors/$(request.auth.token.email)).data.enabled == true;
+  }
+  match /editors/{email} {
+   allow get: if request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == email;
+   allow list, write: if false;
+  }
+  match /{collection}/{id} {
+   allow read: if collection in ['players','courses','rounds'];
+   allow create,update: if collection in ['players','courses','rounds'] && editor()
+    && request.resource.data.keys().hasOnly(['payload'])
+    && request.resource.data.payload is string && request.resource.data.payload.size() < 900000;
+   allow delete: if collection in ['players','courses','rounds'] && editor();
+  }
+ }
+}

@@ -1,7 +1,7 @@
-# Khata Golf V1.0
+# Khata Golf V1.2
 **Play. Score. Settle.**
 
-A mobile-first, private scorekeeping and settlement calculator for 2–4 golfers. No accounts, server, online wagering, payment processing, tracking, or subscription. The app is fully static and has no third-party runtime dependencies. Data is stored on the current browser/device using IndexedDB. Back up regularly.
+A mobile-first shared scorekeeping and settlement calculator for 2–4 golfers. Public viewing; authorized Google sign-in for edits. No integrated wagering, payment processing, analytics, or paid subscription. Firebase provides shared backend storage.
 
 ## Run locally (free)
 1. Unzip this archive into a folder named `khata-golf`.
@@ -10,7 +10,7 @@ A mobile-first, private scorekeeping and settlement calculator for 2–4 golfers
 4. Open `http://localhost:8000` in your browser. Use localhost/HTTPS to enable service-worker caching. Opening index.html by double-click is not supported.
 5. Use **Load practice data** to try the app, or add players and courses manually.
 
-No npm install or build step is required. This implementation uses native ECMAScript modules, CSS and IndexedDB rather than React/TypeScript/Vite/Tailwind, to keep deployment portable and dependency-free. Node.js is only required for the tests.
+No npm install or build step is required. This implementation uses native ECMAScript modules, CSS and Firebase rather than React/TypeScript/Vite/Tailwind, to keep deployment portable and dependency-free. Node.js is only required for the tests.
 
 ## Use
 - **Players:** create/edit/delete a directory record, including whole-number playing handicaps. Negative numbers represent plus handicaps.
@@ -21,7 +21,7 @@ No npm install or build step is required. This implementation uses native ECMASc
 - **Matches:** view results and separate handicap strokes; remove incorrect decisions. If a score correction invalidates a recorded decision, the invalid event is flagged and excluded until corrected.
 - **Settlement:** individual balances, net payment instructions, detailed match ledger, CSV export, and share/copy summary (paste into WhatsApp). Results before all 18 holes are marked provisional. No cash transfers occur inside the app.
 - **History:** rounds save automatically, can be reopened and edited, or deleted with confirmation.
-- **Settings:** export or restore a JSON backup. Restoring replaces current device data. Install via Safari Share → Add to Home Screen or the equivalent Android Chrome menu. Offline works after the first successful online load/cache install.
+- **Settings:** export or restore a JSON backup. Restoring imports missing records into the shared database. Install via Safari Share → Add to Home Screen or the equivalent Android Chrome menu. The app shell is available offline; data requires internet.
 
 ## Calculation specification
 - In each independent match, subtract the lowest participating playing handicap; multiply the difference by 75% and round to the nearest whole stroke (half up). Allocate strokes in stroke-index order, including further strokes where allowance exceeds 18.
@@ -38,18 +38,23 @@ No npm install or build step is required. This implementation uses native ECMASc
 `python tests/smoke.py`: optional mobile Chromium browser smoke test, requiring Playwright and an installed Chromium binary. Start the app on port 8765 before running or set KHATA_URL; CHROMIUM sets the path to a working browser executable.
 The engine tests were run successfully. The browser smoke test could not launch in the build environment (the Chromium launcher exists but the underlying executable is absent); run it before production use.
 
-## GitHub Pages preparation — not deployed
+## GitHub Pages hosting
 1. After deciding to publish, create a GitHub repository named `khata-golf` in your account.
 2. Upload the **contents** of this directory to the root of the repository, including hidden `.nojekyll`.
 3. In the repository's Settings → Pages, select Deploy from a branch, then `main` and `/ (root)`. Save. No build or paid server is required.
 4. Expected URL: `https://<your-github-username>.github.io/khata-golf/`. This package is prepared for subdirectory hosting; all URLs are relative.
 5. Check that the URL loads over HTTPS; test adding to the home screen, offline reload, backup and restore on the actual phone.
-6. Free GitHub Pages generally requires a public repository for free accounts; the application code/site would be public, while player and round data stays local to each browser. Verify the provider's current terms and applicable local rules before publishing. No deployment or GitHub repository creation has been performed. Use the localhost option for private testing.
+6. Free GitHub Pages generally requires a public repository for free accounts; the application code/site would be public, and shared player and round data is public. Verify the provider's current terms and applicable local rules before publishing. Deployment is on the existing GitHub Pages repository. Use the localhost option for private testing.
 
 ## Known limitations
-- No cross-device syncing, authentication or cloud backup. Browser data can be cleared or evicted.
+- Shared data requires an internet connection; scheduled backend backups are not enabled.
 - No actual golf-course data; enter and verify the correct tee-specific scorecards.
-- Data is local rather than encrypted by the app. Anyone with access to the browser profile can access it.
+- Shared player, course and round records are publicly readable by design. Do not store sensitive information.
 - Native share support varies by browser; fallback copies or downloads a text summary.
 - Offline and mobile installation have not yet been verified on real devices.
 - This is a calculation and recordkeeping tool only.
+
+## V1.2 shared database
+The production website continues on GitHub Pages and connects to the Firebase Spark project. The three public collections (players, courses, rounds) use one document per record; payload is a canonical JSON string so nested match sides are preserved. Firebase security rules permit public viewing, but only verified Google accounts with an enabled private editors document may write. Add approved editors in Firebase Console → Firestore → editors by using the verified email as document ID and boolean enabled=true. Never publish service-account credentials. Google auth uses in-memory sessions; the app shell is cached but the data is not persistently stored on devices. An internet connection is required for shared data and edits.
+
+Existing V1.1 IndexedDB records remain untouched for migration. A signed-in editor may export them from Settings, then explicitly import missing IDs, which become publicly visible. No automatic import or overwrite. Export regular JSON backups (scheduled Firebase backups would require billing). The Firestore region is Doha (me-central1). Deploy the provided firestore.rules separately to the Firebase console. The public API key is the web SDK configuration, not an admin credential.
